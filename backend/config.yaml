@@ -1,0 +1,13 @@
+app:
+  name: newaML-backend
+  host: 0.0.0.0
+  port: 8051
+database:
+  url: sqlite:///./newaml.db
+security:
+  jwt_secret_key: your-super-secret-jwt-key-change-this-in-production-min-32-chars
+  jwt_algorithm: HS256
+  access_token_expire_minutes: 1440
+storage:
+  uploads_dir: ./uploads
+  models_dir: ./models

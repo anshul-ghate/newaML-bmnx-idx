@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: newaml-backend
+    restart: unless-stopped
+    ports:
+      - "8051:8051"
+    environment:
+      - APP_NAME=newaML-backend
+      - HOST=0.0.0.0
+      - PORT=8051
+      - DATABASE_URL=sqlite:///./newaml.db
+      - JWT_SECRET_KEY=your-super-secret-jwt-key-change-this-in-production-min-32-chars
+      - UPLOADS_DIR=/app/uploads
+      - MODELS_DIR=/app/models
+      - FRONTEND_URL=http://localhost:8311
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/models:/app/models
+      - ./backend/.env.example:/app/.env
+    networks:
+      - newaml-net
+
+  frontend:
+    container_name: newaml-frontend
+    restart: unless-stopped
+    build:
+      context: ./  # assumes Dockerfile for frontend if needed, see NOTE below
+    ports:
+      - "8311:8311"
+    depends_on:
+      - backend
+    networks:
+      - newaml-net
+    environment:
+      - REACT_APP_API_URL=http://localhost:8051/api
+
+networks:
+  newaml-net:
+    driver: bridge
+# NOTE: The frontend service assumes that the frontend application is built
