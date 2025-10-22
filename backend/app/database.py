@@ -14,18 +14,19 @@ def _fk_pragma_on_connect(dbapi_con, con_record):
 # Create engine with connection pooling disabled for SQLite
 engine = create_engine(
     settings.database_url,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.database_url else {},
+    connect_args={"check_same_thread": False} if settings.database_url.startswith("sqlite") else {},
     pool_pre_ping=True,
     echo=False
 )
 
 # Enable foreign keys for SQLite
-if "sqlite" in settings.database_url:
-    event.listen(engine, 'connect', _fk_pragma_on_connect)
+if settings.database_url.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragma(dbapi_conn, conn_record):
+        dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
-
 
 def get_db():
     """Dependency for FastAPI routes to get database session"""

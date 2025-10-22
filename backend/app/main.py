@@ -1,11 +1,16 @@
 """
 Main FastAPI application.
+Fixed: Create necessary directories before database initialization.
 """
 import os
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import structlog
+
+# Fix: Ensure backend directory exists for the SQLite file
+backend_dir = Path(__file__).resolve().parent.parent
+backend_dir.mkdir(parents=True, exist_ok=True)
 
 from app.config import settings
 from app.database import init_db
@@ -35,13 +40,16 @@ logger = structlog.get_logger()
 app = FastAPI(
     title=settings.app_name,
     description="Production-ready Multi-modal AutoML Platform",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url="/docs",  # Ensure docs are enabled
+    redoc_url="/redoc",  # Ensure ReDoc is enabled
+    openapi_url="/openapi.json"  # Ensure OpenAPI schema is available
 )
 
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, "http://localhost:8311"],
+    allow_origins=[settings.frontend_url, "http://localhost:8311", "http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -53,13 +61,26 @@ def startup_event():
     """Initialize application on startup."""
     logger.info("Starting application", app_name=settings.app_name)
     
-    # Create necessary directories
-    Path(settings.uploads_dir).mkdir(parents=True, exist_ok=True)
-    Path(settings.models_dir).mkdir(parents=True, exist_ok=True)
+    # Create necessary directories BEFORE database initialization
+    try:
+        Path(settings.uploads_dir).mkdir(parents=True, exist_ok=True)
+        logger.info("Created uploads directory", path=settings.uploads_dir)
+    except Exception as e:
+        logger.error("Failed to create uploads directory", error=str(e))
     
-    # Initialize database
-    init_db()
-    logger.info("Database initialized")
+    try:
+        Path(settings.models_dir).mkdir(parents=True, exist_ok=True)
+        logger.info("Created models directory", path=settings.models_dir)
+    except Exception as e:
+        logger.error("Failed to create models directory", error=str(e))
+    
+    # Initialize database (creates tables)
+    try:
+        init_db()
+        logger.info("Database initialized successfully")
+    except Exception as e:
+        logger.error("Database initialization failed", error=str(e))
+        raise
 
 
 # Include routers
@@ -76,7 +97,9 @@ def root():
     return {
         "message": "newaML AutoML Platform API",
         "version": "1.0.0",
-        "docs": "/docs"
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "openapi": "/openapi.json"
     }
 
 

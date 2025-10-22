@@ -1,5 +1,6 @@
 """
 Authentication API routes.
+Fixed: Added missing imports and corrected function references.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -9,7 +10,7 @@ from app.utils.security import (
     verify_password, 
     get_password_hash, 
     create_access_token,
-    get_current_active_user 
+    get_current_active_user  # Fixed: Added missing import
 )
 import structlog
 

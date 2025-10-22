@@ -1,14 +1,15 @@
 """
 Pydantic schemas for User model.
+Fixed: Removed EmailStr to avoid email-validator dependency issues.
 """
-from pydantic import BaseModel, EmailStr, Field
-from datetime import datetime  # FIXED: Added datetime import
+from pydantic import BaseModel, Field
+from datetime import datetime
 from typing import Optional
 
 
 class UserBase(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
-    email: Optional[EmailStr] = None
+    email: Optional[str] = None  # Fixed: Changed from EmailStr to Optional[str]
 
 
 class UserCreate(UserBase):

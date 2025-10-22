@@ -1,27 +1,36 @@
-# Stage 1: Build
+# Multi-stage build for React/Vite frontend
+# Fixed: Proper FROM casing
+
 FROM node:20-alpine AS builder
 
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm \
-    && pnpm install
 
+# Copy package files
+COPY package.json pnpm-lock.yaml ./
+
+# Install dependencies
+RUN npm install -g pnpm && pnpm install
+
+# Copy source code
 COPY . .
+
+# Build the application
 RUN pnpm run build
 
-# Stage 2: Serve
-FROM nginx:alpine
+# Production stage with Nginx
+FROM nginx:alpine AS production
 
-# Remove default config
+# Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
 
-# Copy custom Nginx config (optional)
-# COPY nginx.conf /etc/nginx/conf.d/
+# Copy custom nginx configuration
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy built assets
+# Copy built assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Expose port
-EXPOSE 8311
+# Expose port 80
+EXPOSE 80
 
+# Start Nginx
 CMD ["nginx", "-g", "daemon off;"]

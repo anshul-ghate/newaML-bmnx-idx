@@ -14,32 +14,46 @@ services:
       - HOST=0.0.0.0
       - PORT=8051
       - DATABASE_URL=sqlite:///./newaml.db
-      - JWT_SECRET_KEY=your-super-secret-jwt-key-change-this-in-production-min-32-chars
+      - JWT_SECRET_KEY=your-super-secret-jwt-key-change-this-in-production-min-32-chars-long
+      - JWT_ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
       - UPLOADS_DIR=/app/uploads
       - MODELS_DIR=/app/models
       - FRONTEND_URL=http://localhost:8311
     volumes:
       - ./backend/uploads:/app/uploads
       - ./backend/models:/app/models
-      - ./backend/.env.example:/app/.env
+      - ./backend/newaml.db:/app/newaml.db
     networks:
       - newaml-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8051/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s  # Give more time for backend to start
 
   frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: newaml-frontend
     restart: unless-stopped
-    build:
-      context: ./  # assumes Dockerfile for frontend if needed, see NOTE below
     ports:
-      - "8311:8311"
-    depends_on:
-      - backend
-    networks:
-      - newaml-net
+      - "8311:80"
     environment:
       - REACT_APP_API_URL=http://localhost:8051/api
+      - VITE_API_URL=http://localhost:8051/api
+    depends_on:
+      backend:
+        condition: service_started  # Changed from service_healthy to service_started
+    networks:
+      - newaml-net
 
 networks:
   newaml-net:
     driver: bridge
-# NOTE: The frontend service assumes that the frontend application is built
+
+volumes:
+  backend_uploads:
+  backend_models:
